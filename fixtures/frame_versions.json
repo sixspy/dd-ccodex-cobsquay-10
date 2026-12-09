@@ -1,0 +1,5 @@
+[
+  {"id": 1, "magic_hex": "51 41 59", "label": "QUAY-v1", "registered": true},
+  {"id": 2, "magic_hex": "51 41 59 32", "label": "QUAY-v2-beta", "registered": true},
+  {"id": 3, "magic_hex": "DE AD", "label": "实验魔数-未登记", "registered": false}
+]

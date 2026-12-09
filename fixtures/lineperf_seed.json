@@ -1,0 +1,5 @@
+[
+  {"id": 1, "berth_id": 1, "bps": 96000, "budget_bps": 128000, "stable": true, "kit_green": true},
+  {"id": 2, "berth_id": 2, "bps": 142000, "budget_bps": 128000, "stable": false, "kit_green": false},
+  {"id": 3, "berth_id": 1, "bps": 118500, "budget_bps": 128000, "stable": true, "kit_green": true}
+]

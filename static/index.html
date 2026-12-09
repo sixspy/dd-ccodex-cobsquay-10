@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>码头吊具遥测 · COBSQUAY</title>
+  <link rel="stylesheet" href="/assets/css/main.css" />
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+  <div id="app">
+    <header class="topbar" v-if="session.token">
+      <div class="brand">
+        <span class="brand-mark">CQ</span>
+        <span class="brand-text">港口吊具遥测 · 填充帧控制台</span>
+      </div>
+      <nav class="nav">
+        <button v-for="item in navItems" :key="item.id"
+          :class="['nav-btn', { active: route === item.id }]"
+          @click="navigate(item.id)">{{ item.label }}</button>
+      </nav>
+      <div class="user-chip">
+        <span>{{ session.displayName }}</span>
+        <button class="linkish" @click="logout">退出</button>
+      </div>
+    </header>
+    <main class="main">
+      <component :is="activeView" :session="session" :api="api" @login="onLogin" @toast="showToast" />
+    </main>
+    <div class="toast" v-if="toast">{{ toast }}</div>
+  </div>
+  <script src="/assets/js/helppanels.js"></script>
+  <script src="/assets/js/api.js"></script>
+  <script src="/assets/js/views.js"></script>
+  <script src="/assets/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[
+  {
+    "id": 101,
+    "berth_id": 1,
+    "hoist_label": "HOIST-ALPHA",
+    "raw_hex": "485449534953414c504841",
+    "payload_preview": "485449534953414c504841",
+    "stuffed_hex": "",
+    "created_by": "quay01"
+  },
+  {
+    "id": 102,
+    "berth_id": 3,
+    "hoist_label": "HOIST-BETA",
+    "raw_hex": "51434152474f313132",
+    "payload_preview": "51434152474f313132",
+    "stuffed_hex": "",
+    "created_by": "quay01"
+  }
+]

@@ -1,0 +1,12 @@
+services:
+  cobsquay:
+    build: .
+    ports:
+      - "14820:14811"
+    environment:
+      COBSQUAY_DB: /app/data/cobsquay.sqlite
+    volumes:
+      - cobsquay_data:/app/data
+
+volumes:
+  cobsquay_data:

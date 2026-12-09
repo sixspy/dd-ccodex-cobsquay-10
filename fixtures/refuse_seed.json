@@ -1,0 +1,16 @@
+[
+  {
+    "id": 1,
+    "source": "seed",
+    "frame_hex": "c0dbdc00c0",
+    "reason_code": "missing_leading_end",
+    "reason_text": "种子样例：仅半截 END 转义，不成帧"
+  },
+  {
+    "id": 2,
+    "source": "seed",
+    "frame_hex": "c0c0c0",
+    "reason_code": "empty_frame",
+    "reason_text": "双 END 空帧不计吊次"
+  }
+]
