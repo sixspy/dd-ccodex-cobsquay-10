@@ -72,6 +72,12 @@
     sandbox(body) {
       return request("/api/hoist/sandbox", { method: "POST", body: body });
     },
+    cursor() {
+      return request("/api/hoist/cursor");
+    },
+    cursorReset() {
+      return request("/api/hoist/cursor/reset", { method: "POST", body: {} });
+    },
     formalCommit(body) {
       return request("/api/hoist/formal", { method: "POST", body: body });
     },

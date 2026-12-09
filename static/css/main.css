@@ -435,3 +435,40 @@ tbody tr:nth-child(even) {
   padding-left: 1.1rem;
   line-height: 1.55;
 }
+/* 刀10 沙箱填充游标尺条 */
+.cursor-gauge {
+  border: 1px solid var(--border, #d7dde6);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 10px 0 16px;
+  background: #f7f9fc;
+}
+.cursor-gauge.oob {
+  border-color: #c0392b;
+  background: #fdecea;
+}
+.cursor-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+.cursor-head .mono {
+  font-weight: 400;
+  color: #46505e;
+}
+.gauge-track {
+  height: 12px;
+  border-radius: 999px;
+  background: #e3e8ef;
+  overflow: hidden;
+}
+.gauge-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2e8b57, #4caf7d);
+  transition: width 0.25s ease;
+}
+.cursor-gauge.oob .gauge-fill {
+  background: #c0392b;
+}

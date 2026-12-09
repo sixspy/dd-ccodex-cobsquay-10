@@ -12,6 +12,9 @@ router = APIRouter(prefix="/api/cuts", tags=["cuts"])
 class CutProbeBody(BaseModel):
     note: str | None = None
     frame_hex: str | None = None
+    # 刀10 复现样本 QY-LEN-LIE-10：已知游标刻度与谎报声明长度。
+    cursor: int | None = None
+    declared_len: int | None = None
 
 
 @router.get("/")

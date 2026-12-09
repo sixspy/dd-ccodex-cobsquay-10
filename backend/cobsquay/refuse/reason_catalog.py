@@ -12,6 +12,10 @@ REASONS: dict[str, dict[str, str]] = {
     "tail_garbage": {"label": "帧尾垃圾", "severity": "medium"},
     "empty_frame": {"label": "空帧", "severity": "low"},
     "bad_hex": {"label": "十六进制非法", "severity": "low"},
+    "len_lie": {"label": "填充长度谎称", "severity": "high"},
+    "len_negative": {"label": "填充长度为负", "severity": "high"},
+    "len_not_int": {"label": "填充长度非整数", "severity": "medium"},
+    "cursor_oob": {"label": "游标越界", "severity": "high"},
 }
 
 

@@ -23,9 +23,12 @@ def ensure_data_dir(path: str) -> None:
 def connect() -> sqlite3.Connection:
     path = db_path()
     ensure_data_dir(path)
-    conn = sqlite3.connect(path, check_same_thread=False)
+    conn = sqlite3.connect(path, check_same_thread=False, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # 刀10 争用：多沙箱并发写游标时避免 database is locked 误判。
+    conn.execute("PRAGMA busy_timeout = 30000")
+    conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
 
@@ -105,6 +108,12 @@ CREATE TABLE IF NOT EXISTS refuse_frames (
     reason_code TEXT NOT NULL,
     reason_text TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS sandbox_cursors (
+    buffer_key TEXT PRIMARY KEY,
+    cursor_pos INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS lineperf_samples (

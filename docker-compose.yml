@@ -7,6 +7,19 @@ services:
       COBSQUAY_DB: /app/data/cobsquay.sqlite
     volumes:
       - cobsquay_data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:14811/api/meta/health')",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
 
 volumes:
   cobsquay_data:

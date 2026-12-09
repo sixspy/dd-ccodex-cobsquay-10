@@ -15,11 +15,13 @@ class FeedBody(BaseModel):
     berth_id: int
     hoist_label: str = Field(min_length=1, max_length=64)
     payload: str
+    declared_len: int | None = None
 
 
 class SandboxBody(BaseModel):
     frame_hex: str
     feed_id: int | None = None
+    declared_len: int | None = None
 
 
 class FormalBody(BaseModel):
@@ -44,13 +46,28 @@ def feed(body: FeedBody, user=Depends(require_user)):
         hoist_label=body.hoist_label,
         payload_raw=body.payload,
         actor=user["username"],
+        declared_len=body.declared_len,
     )
     return result
 
 
+@router.get("/cursor")
+def cursor_status(_user=Depends(require_user)):
+    return _svc.cursor_status()
+
+
+@router.post("/cursor/reset")
+def cursor_reset(_user=Depends(require_user)):
+    return _svc.reset_cursor()
+
+
 @router.post("/sandbox")
 def sandbox(body: SandboxBody, _user=Depends(require_user)):
-    return _svc.sandbox_decode(frame_hex=body.frame_hex, feed_id=body.feed_id)
+    return _svc.sandbox_decode(
+        frame_hex=body.frame_hex,
+        feed_id=body.feed_id,
+        declared_len=body.declared_len,
+    )
 
 
 @router.post("/formal")

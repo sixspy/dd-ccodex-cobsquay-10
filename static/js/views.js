@@ -51,8 +51,9 @@
       return {
         berths: [],
         feeds: [],
-        form: { berth_id: 1, hoist_label: "HOIST-01", payload: "QCARGO-吊具姿态|北岸|序列001" },
+        form: { berth_id: 1, hoist_label: "HOIST-01", payload: "QCARGO-吊具姿态|北岸|序列001", declared_len: null },
         lastResult: null,
+        lastRefused: null,
       };
     },
     async mounted() {
@@ -74,13 +75,24 @@
       },
       async submitFeed() {
         try {
-          const res = await this.api.feed({
+          const body = {
             berth_id: Number(this.form.berth_id),
             hoist_label: this.form.hoist_label,
             payload: this.form.payload,
-          });
+          };
+          if (this.form.declared_len !== null && this.form.declared_len !== "") {
+            body.declared_len = Number(this.form.declared_len);
+          }
+          const res = await this.api.feed(body);
           this.lastResult = res;
-          this.$emit("toast", res.ok ? "投喂成功，已生成 SLIP 帧" : "投喂失败");
+          this.lastRefused = res.length_refused
+            ? res
+            : null;
+          if (res.length_refused) {
+            this.$emit("toast", "长度谎报被拒：投喂进度不前进，游标停 " + res.cursor.cursor_before + "，正式册零增");
+          } else {
+            this.$emit("toast", res.ok ? "投喂成功，已生成 SLIP 帧" : "投喂失败");
+          }
           await this.refresh();
         } catch (e) {
           this.$emit("toast", e.message);
@@ -104,12 +116,22 @@
             </select>
           </label>
           <label>吊具标号<input v-model="form.hoist_label" /></label>
+          <label>声明填充长度（留空取真实帧长；填比沙箱剩余更大的值即谎报）
+            <input v-model="form.declared_len" type="number" min="0" placeholder="例如 5000" />
+          </label>
           <label>载荷文本<textarea v-model="form.payload" rows="4"></textarea></label>
           <button class="primary">生成填充帧并入库</button>
         </form>
-        <div v-if="lastResult && lastResult.ok" class="result-card">
+        <div v-if="lastRefused" class="result-card bad">
+          <h3>长度谎报 · 已拒跳</h3>
+          <p class="pill bad">原因 {{ lastRefused.refuse_reason }}：投喂进度不前进</p>
+          <p>声明 {{ lastRefused.declared_len }} 字节，沙箱剩余 {{ lastRefused.cursor.remaining }}，
+            游标停在 {{ lastRefused.cursor.cursor_before }}（未出框），正式吊次册零增。</p>
+        </div>
+        <div v-else-if="lastResult && lastResult.ok" class="result-card ok">
           <h3>最近帧摘要</h3>
-          <p>feed #{{ lastResult.feed_id }} · 长 {{ lastResult.stuffed_len }} 字节</p>
+          <p>feed #{{ lastResult.feed_id }} · 长 {{ lastResult.stuffed_len }} 字节 ·
+            游标 {{ lastResult.cursor.cursor_before }} → {{ lastResult.cursor.cursor_after }}</p>
           <pre class="hex">{{ lastResult.stuffed_hex }}</pre>
         </div>
         <div v-html="helpHtml"></div>
@@ -138,8 +160,10 @@
         feeds: [],
         frameHex: "",
         feedId: null,
+        declaredLen: null,
         result: null,
         cuts: [],
+        cursor: { capacity: 4096, cursor: 0, remaining: 4096, in_bounds: true },
       };
     },
     async mounted() {
@@ -152,27 +176,66 @@
         }
         const c = await this.api.cuts();
         this.cuts = c.items || [];
+        await this.loadCursor();
       } catch (e) {
         this.$emit("toast", e.message);
       }
     },
+    computed: {
+      cursorPct() {
+        const cap = Number(this.cursor.capacity) || 1;
+        return Math.min(100, Math.max(0, (Number(this.cursor.cursor) / cap) * 100)).toFixed(1);
+      },
+    },
     methods: {
+      async loadCursor() {
+        try {
+          this.cursor = await this.api.cursor();
+        } catch (e) {
+          this.$emit("toast", e.message);
+        }
+      },
       pickFeed(id) {
         const row = this.feeds.find((x) => x.id === id);
         if (row) this.frameHex = row.stuffed_hex;
       },
       async runDecode() {
         try {
-          this.result = await this.api.sandbox({ frame_hex: this.frameHex, feed_id: this.feedId });
-          this.$emit("toast", this.result.decode_ok ? "沙箱试解通过" : "试解失败，见详情");
+          const body = { frame_hex: this.frameHex, feed_id: this.feedId };
+          if (this.declaredLen !== null && this.declaredLen !== "") {
+            body.declared_len = Number(this.declaredLen);
+          }
+          this.result = await this.api.sandbox(body);
+          if (this.result.length_refused) {
+            this.$emit("toast", "长度谎报被拒：游标停跳，未出框，正式册零增");
+          } else {
+            this.$emit("toast", this.result.decode_ok ? "沙箱试解通过" : "试解失败，见详情");
+          }
+          await this.loadCursor();
+        } catch (e) {
+          this.$emit("toast", e.message);
+        }
+      },
+      async resetCursor() {
+        try {
+          this.cursor = await this.api.cursorReset();
+          this.$emit("toast", "游标已复位到 0 刻度");
         } catch (e) {
           this.$emit("toast", e.message);
         }
       },
       async probeCut(id) {
         try {
-          const r = await this.api.cutProbe(id, { frame_hex: this.frameHex });
+          const body = { frame_hex: this.frameHex };
+          if (id === 10) {
+            body.cursor = Number(this.cursor.cursor);
+            if (this.declaredLen !== null && this.declaredLen !== "") {
+              body.declared_len = Number(this.declaredLen);
+            }
+          }
+          const r = await this.api.cutProbe(id, body);
           this.$emit("toast", "刀" + id + " → " + r.status);
+          await this.loadCursor();
         } catch (e) {
           this.$emit("toast", e.message);
         }
@@ -181,19 +244,36 @@
     template: `
     <section class="panel">
       <h2>填充帧沙箱</h2>
-      <p class="muted">在此试解 SLIP+COBS，不写正式吊次册；十五刀探测返回 pending。</p>
+      <p class="muted">在此试解 SLIP+COBS，不写正式吊次册；刀10 长度谎报一律拒跳，游标不出框。</p>
+      <div class="cursor-gauge" :class="{ oob: !cursor.in_bounds }">
+        <div class="cursor-head">
+          <span>沙箱填充游标</span>
+          <span class="mono">{{ cursor.cursor }} / {{ cursor.capacity }}（剩余 {{ cursor.remaining }}）</span>
+          <button class="ghost" @click="resetCursor">复位游标</button>
+        </div>
+        <div class="gauge-track"><div class="gauge-fill" :style="{ width: cursorPct + '%' }"></div></div>
+        <p class="footnote" v-if="!cursor.in_bounds">游标已出框（异常）</p>
+      </div>
       <div class="sandbox-grid">
         <label>关联投喂
           <select v-model="feedId" @change="pickFeed(Number(feedId))">
             <option v-for="f in feeds" :key="f.id" :value="f.id">#{{ f.id }} {{ f.hoist_label }}</option>
           </select>
         </label>
+        <label>声明填充长度（留空取真实帧长；填比剩余更大的值即谎报）
+          <input v-model="declaredLen" type="number" min="0" placeholder="例如 4096" />
+        </label>
         <label>帧十六进制<textarea v-model="frameHex" rows="6" class="mono"></textarea></label>
         <button class="primary" @click="runDecode">试解帧</button>
       </div>
-      <div v-if="result" class="result-card" :class="{ ok: result.decode_ok, bad: !result.decode_ok }">
+      <div v-if="result" class="result-card" :class="{ ok: result.decode_ok && !result.length_refused, bad: !result.decode_ok || result.length_refused }">
         <h3>试解结果</h3>
+        <p v-if="result.length_refused" class="pill bad">
+          长度谎报拒收（{{ result.refuse_reason }}）：游标停在 {{ result.cursor.cursor_before }}，未出框，正式册零增
+        </p>
         <p>通过：{{ result.decode_ok ? '是' : '否' }}</p>
+        <p v-if="result.cursor">游标 {{ result.cursor.cursor_before }} → {{ result.cursor.cursor_after }}
+          （合法域 0..{{ result.cursor.capacity }}，剩余 {{ result.cursor.remaining }}）</p>
         <p v-if="result.slip_error">SLIP：{{ result.slip_error }}</p>
         <p v-if="result.cobs_error">COBS：{{ result.cobs_error }}</p>
         <p v-if="result.roundtrip">往返载荷 {{ result.roundtrip.payload_hex }}</p>

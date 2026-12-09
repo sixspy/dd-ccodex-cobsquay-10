@@ -16,5 +16,14 @@
     "payload_preview": "51434152474f313132",
     "stuffed_hex": "",
     "created_by": "quay01"
+  },
+  {
+    "sample_id": "QY-LEN-LIE-10",
+    "cut_id": 10,
+    "title": "填充长度谎称",
+    "payload_raw": "QY-LEN-LIE-10",
+    "cursor_before": 4090,
+    "declared_len": 4096,
+    "note": "所报长度比沙箱剩余填充更长（剩余6，谎报4096），跳前游标刻度4090已知；甲路径必须拒跳，游标停4090，正式吊次册零增"
   }
 ]

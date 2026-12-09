@@ -58,6 +58,10 @@ def seed_sample_feeds(conn) -> None:
 
     samples = load_fixture("sample_feeds.json")
     for row in samples:
+        # 刀10 复现样本（QY-LEN-LIE-10）是谎报样本，只供测试/演示加载，
+        # 不进 telemetry_feeds——甲路径下谎报帧本就不得落投喂表。
+        if not row.get("berth_id"):
+            continue
         exists = conn.execute(
             "SELECT 1 FROM telemetry_feeds WHERE id = ?", (row["id"],)
         ).fetchone()
